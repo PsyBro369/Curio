@@ -15,7 +15,7 @@ Curio is a terminal-first, agent-assisted collaboration network for independent 
 
 ## Run
 
-Install Rust and GitHub CLI, authenticate with `gh auth login`, then:
+Install Rust. For live discovery, install GitHub CLI and authenticate with `gh auth login`. Launch with:
 
 ```sh
 cargo run --locked
@@ -73,7 +73,7 @@ Private repository metadata is processed locally; discovery sends only fixed gen
 
 Portfolio mode starts automatically. P switches to highlighted-project mode; both views are cached for the session. R refreshes the current view when discovery is idle (it is ignored during an active search). Navigation and toggling never start concurrent discovery workers; the latest view is loaded after an active search finishes.
 
-Each pass searches each unique fixed generic topic once: at most 12 sequential search commands for the portfolio, or two for one project, with 12 results per query (at most 144 candidates before deduplication). There is no pagination or automatic retry. An error stops the pass and is shown in the TUI; R can retry. GitHub CLI controls network timeouts. Caches are in memory only and separate by view.
+Each pass searches each unique fixed generic topic once: at most 12 sequential search commands for the portfolio, or two for one project, with 12 results per query (at most 144 candidates before deduplication). There is no pagination or automatic retry. An error stops the pass and is shown in the TUI; R can retry. Discovery bounds each GitHub CLI call to 15 seconds. Project views stay in memory. An explicitly selected private directory can retain the last successful portfolio across restarts.
 
 Results deduplicate repository identifiers case-insensitively, exclude the signed-in owner's repositories, and show all source projects whose queries returned the candidate. Provenance indicates a shared inferred topic, not verified compatibility. Source names remain local. C comparison and A agent proposal use the highlighted project if it appears in the candidate's sources, otherwise its first source. The comparison report and proposal identify the target explicitly.
 
@@ -93,7 +93,7 @@ Evidence labels distinguish source implementation signals, declared dependencies
 
 ## Opt-in offline history and local planning
 
-`history` and `plan` run before GitHub initialization and never call GitHub, a model, a shell, or the room transport. Nothing is saved by the TUI automatically. Select an **existing absolute local data directory outside every git worktree**; it must be user-owned and not group/world writable. No default directory or environment-variable fallback exists.
+`history` and `plan` run before GitHub initialization and never call GitHub, a model, a shell, or the room transport. Without an explicit data directory, the TUI keeps all data in memory. Select an **existing absolute local data directory outside every git worktree**; it must be user-owned and not group/world writable. No default directory or environment-variable fallback exists.
 
 ```sh
 # Replace /absolute/local/data with your own existing directory.
@@ -200,3 +200,21 @@ private information; inspect evidence first and never encode secrets in identifi
 The schema is not a secret detector or provenance verification mechanism.
 Fake-provider tests pass. A live local status probe passed on 2026-12-09; synthetic
 qwen3:8b generation exceeded the 30-second deadline. Real generation is unverified.
+
+
+## Offline discovery and reconnection
+
+Use `curio --offline` for startup without GitHub. For persistent discovery, pass
+`--data-dir /absolute/private/directory` to select an existing user-owned 0700
+directory outside Git. Use one directory per profile. It contains a 0600
+`github-v1.json` with the last successful account, project names, descriptions,
+visibility, public search results, provenance and capture time. These can reveal
+private projects. The 2 MiB limit applies to the complete snapshot.
+
+The TUI opens before GitHub responds. Offline mode reads the cached portfolio,
+or opens an empty view. Press R to explicitly connect or refresh. A complete
+refresh replaces the old portfolio, including after an account switch. Failed
+refreshes keep the old snapshot and display disconnected status. C requires a
+live connection. `--check` prints counts, capture time and connection status.
+A failed live check exits nonzero even when it can show cached counts.
+Interrupted writes may leave a lock or pending file. Inspect before recovery.

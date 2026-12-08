@@ -140,9 +140,13 @@ impl Store {
 /// New exports require an explicitly selected private local directory outside git.
 pub fn check_export_path(path: &Path) -> Result<()> {
     let parent = path.parent().ok_or("missing export directory")?;
+    check_private_dir(parent)?;
+    if path.file_name().is_none() || fs::symlink_metadata(path).is_ok() { return Err("export exists or has no filename".into()); }
+    Ok(())
+}
+pub(crate) fn check_private_dir(parent: &Path) -> Result<()> {
     safe_path(parent)?;
-    if !parent.is_dir() || path.file_name().is_none() { return Err("existing export directory required".into()); }
-    if fs::symlink_metadata(path).is_ok() { return Err("export exists; choose a new filename (no overwrites)".into()); }
+    if !parent.is_dir() { return Err("existing export directory required".into()); }
     #[cfg(unix)] {
         let m = fs::metadata(parent).map_err(err)?;
         if m.uid() != fs::metadata("/proc/self").map_err(err)?.uid() || m.mode() & 0o077 != 0 {

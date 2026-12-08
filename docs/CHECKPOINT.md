@@ -1,3 +1,20 @@
+# Final handoff — 2026-12-09 01:38 IST
+
+Interactive Codex process stopped at user request (reported 10% quota remaining; not independently verified). No new Codex session launched. Offline discovery and provider changes retained. Independent final validation: 35 tests passed, locked Rust build passed, diff whitespace check passed. Real Ollama generation remains unverified after the earlier 30-second timeout; local status and fake-provider tests passed. Next priorities: persistent agent configuration, scoped approvals, isolated worktrees, authenticated remote connectivity. GitHub synchronization requires working network.
+
+---
+
+# 2026-12-09 — Offline discovery
+
+TUI starts before GitHub access and supports explicit offline startup. The private
+opt-in cache persists only complete portfolio refreshes. R reconnects. A failed
+refresh preserves cached results. Tests exercise restart, account switch, missing
+CLI, malformed cache, permissions, symlinks and an active writer lock. The full
+suite passed with a normal temporary directory outside Git. The Codex sandbox
+places a .git marker under /tmp, where the storage guard correctly denies access.
+
+---
+
 # 2026-12-09 — Ollama review and live validation
 
 Reviewed and preserved the pre-existing uncommitted adapter. `cargo test --locked`
