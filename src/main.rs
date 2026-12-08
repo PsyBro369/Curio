@@ -12,6 +12,10 @@ fn clean(s:&str)->String{s.chars().filter(|c|!c.is_control()).collect()}
 struct Restore;impl Drop for Restore{fn drop(&mut self){let _=disable_raw_mode();let _=execute!(io::stdout(),LeaveAlternateScreen);}}
 fn main()->Result<(),Box<dyn std::error::Error>>{
  let args: Vec<String> = std::env::args().collect();
+ if matches!(args.get(1).map(String::as_str), Some("history" | "plan")) {
+     println!("{}", curio::history::cli(&args[1..])?);
+     return Ok(());
+ }
  if matches!(args.get(1).map(String::as_str), Some("serve" | "client")) {
      if args.len() > 3 { return Err("Usage: curio serve|client [LOOPBACK_IP:PORT]".into()); }
      let addr = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:7878").parse()?;

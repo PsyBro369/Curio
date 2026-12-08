@@ -90,3 +90,25 @@ Comparison separates code-only lexical signals from documentation/configuration 
 Dependency evidence currently covers known package names in Cargo dependency sections (including target/dev/build sections), package.json dependency objects, and requirements.txt declarations. It does not resolve dependencies or confirm use; Cargo aliases/subtables, pyproject.toml, go.mod and transitive dependencies are not analyzed yet. JSON dependencies cite a structured key instead of guessing a line number. Other supported evidence cites lines under the repository revision printed in the report.
 
 Evidence labels distinguish source implementation signals, declared dependencies with unverified usage, and context-only claims. Citations are ordered deterministically: source, dependency, configuration, documentation, then path and line. Shared signals explain possible similarities. External source/dependency signals identify candidate strengths **to investigate**, with cited follow-ups to trace callers/tests or check dependency scope and actual use. These are not quality scores, verified capabilities or evidence that your project lacks a feature. Empty, failed and partial scans leave capabilities unknown. The existing eight-file/48 KB/180 KB selection limits, path exclusions, immutable blob reads and TUI controls remain in place. Tests use local synthetic inputs; no live source comparison is needed to run them.
+
+## Opt-in offline history and local planning
+
+`history` and `plan` run before GitHub initialization and never call GitHub, a model, a shell, or the room transport. Nothing is saved by the TUI automatically. Select an **existing absolute local data directory outside every git worktree**; it must be user-owned and not group/world writable. No default directory or environment-variable fallback exists.
+
+```sh
+# Replace /absolute/local/data with your own existing directory.
+./target/debug/curio plan docs/examples/comparison.json
+./target/debug/curio history --data-dir /absolute/local/data save comparison docs/examples/comparison.json
+./target/debug/curio history --data-dir /absolute/local/data save proposal docs/examples/comparison.json
+./target/debug/curio history --data-dir /absolute/local/data list
+./target/debug/curio history --data-dir /absolute/local/data show RECORD_ID
+./target/debug/curio history --data-dir /absolute/local/data delete RECORD_ID
+```
+
+The example is synthetic, not verified evidence. Supply your own structured references using that schema. Two repositories are ordered target/candidate, each with a full 40- or 64-hex commit revision. Evidence references use repository index (0/1), relative path, positive line, kind (`source`, `dependency`, `configuration`, `documentation`) and signal (`tests`, `ci`, `packaging`, `documentation`, `license`, `capability`). References are user assertions, not fetched or verified by these commands. Unknown/additional fields, arbitrary report text and raw source fields are rejected. Identifiers are bounded ASCII; source snippets and instructions have no schema field. Do not encode secrets into identifiers. There is currently no automatic export from live comparison or TUI save binding.
+
+`PersonalAgent` is a provider-neutral planning contract with a deterministic local implementation, structured evidence indexes and mandatory review steps. Plans embed their comparison so citations and commit metadata survive independent deletion. They are proposals only: no LLM, execution, credentials, permission grants or transfer adapter. Repeated identical input produces identical plans; each explicit save creates a new immutable record ID/timestamp. No update command exists. Local files are not tamper-proof or encrypted.
+
+Storage is `curio-history-v1/records.json`: Linux/Unix permissions 0700 for the store and 0600 for records; the current owner check uses Linux `/proc/self`. Symlink paths, git paths and unsafe records files are rejected. Up to 100 records, 65,536 total serialized bytes, 65,536 input bytes, and 128 evidence references per comparison; full stores fail without eviction. Writes use an exclusive lock, exclusive temporary creation, file sync, atomic rename and directory sync. Cooperating processes serialize operations. Use a trusted local filesystem and ancestors; hostile same-user filesystem races, mounts, network filesystems and concurrent external edits are outside this milestone's guarantees. Delete rewrites the store; it is not secure erasure of backups or disk blocks.
+
+After interruption, inspect `lock` and `records.pending` inside the store. Only after confirming no Curio process is using it, manually remove stale artifacts; Curio does not automatically recover or retry uncertain writes. If a sync error occurs after rename, inspect `list`/`show` before retrying a save. See [checkpoint](docs/CHECKPOINT.md).

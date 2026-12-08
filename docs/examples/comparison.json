@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "repositories": [
+    {"repository": "example/target", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"repository": "example/candidate", "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+  ],
+  "evidence": [
+    {"repository_index": 1, "path": "src/lib.rs", "line": 12, "kind": "source", "signal": "capability"}
+  ]
+}

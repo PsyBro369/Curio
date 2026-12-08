@@ -27,3 +27,15 @@ Rooms are manually supplied public labels (1–64 ASCII letters/digits/hyphens/u
 At most 16 clients, 32 queued messages per client, and one room per client. Full inboxes reject the entire send without partial delivery; clients must read or disconnect. Excess connections are closed. Idle sessions expire after five minutes. Once the first frame byte arrives, the rest must arrive within five seconds; writes also have a five-second timeout. Malformed/oversized frames disconnect the session. There is no automatic retry. Ctrl-C stops the CLI server; all state is memory-only and lost on restart.
 
 Loopback is a local trust boundary, not authentication: other local processes/users can join known rooms and read messages sent while joined. Do not send secrets or private repository context. No credentials, message bodies or room names are logged by the server. The client prints messages only in its terminal. No repository discovery, file sharing, model access or external requests happen in these commands. Existing discovery/comparison remain separate and retain their documented GitHub behavior.
+
+## Offline history milestone
+
+- [x] Explicit save/list/show/delete under a user-selected external data directory.
+- [x] Strict reference-only comparison schema; immutable full revision identifiers and save metadata.
+- [x] Bounded atomic local storage with restrictive Unix permissions and explicit deletion.
+- [x] Provider-neutral planning-only contract and deterministic evidence-linked proposal records.
+- [x] Offline contract, storage, bounds, permissions and CLI routing tests.
+- [ ] Export live comparison evidence to the history schema; TUI save/review integration.
+- [ ] Verified provenance, schema migration, richer decision revisions and provider consent adapters.
+
+Durable comparison/proposal history does not add durable room messages or execution. The existing five-minute room idle deadline and five-second frame/write limits remain unchanged.
