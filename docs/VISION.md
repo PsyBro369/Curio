@@ -25,6 +25,7 @@ Proposed permission levels: read metadata; read explicitly selected source; draf
 - Portfolio feed (implemented prototype): automatic suggestions across up to 100 projects, case-insensitive deduplication, source-project provenance, bounded sequential requests, session cache and P toggle to selected-project mode. Ranking and persistent indexing remain planned.
 - Personal agent (planned): provider adapter, scoped credentials, consent-based context, durable proposal records and approval UI.
 - Agentic engineering (planned): branch/worktree isolation, patch proposal, sandboxed tests, review and rollback; no direct main-branch writes.
+- Local hosting (implemented proof of concept): separate Rust server/client commands, loopback-only ephemeral rooms, distinct unauthenticated sessions, bounded messages and offline two-client integration tests. No repository sharing, persistence, TLS or authentication; private/public network hosting is disabled. See [roadmap](ROADMAP.md).
 - Community network (planned): authenticated identities, rooms, opt-in discovery/contact, abuse reporting and moderation; agents labeled as such.
 
 ## Non-goals

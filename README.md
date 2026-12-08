@@ -10,6 +10,7 @@ Curio is a terminal-first, agent-assisted collaboration network for independent 
 - Automatic portfolio-wide public repository discovery, using locally inferred generic topics, deduplicated results and local source-project provenance.
 - Asynchronous results, session caching, project owner and repository inspector.
 - Repository comparison: live GitHub metadata, license identifiers, activity and file-tree evidence of engineering practices.
+- Loopback-only local rooms with separate terminal clients, ephemeral sessions and bounded inboxes.
 - Personal agent proposal screen: an explicit planning workflow, not an autonomous agent.
 
 ## Run
@@ -35,6 +36,23 @@ Noninteractive comparison: `cargo run --locked -- --compare OWNER/REPO OTHER/REP
 Live portfolio discovery smoke test: `cargo run --locked -- --check`.
 Unit tests: `cargo test --locked`.
 
+## Try local rooms with two clients
+
+No GitHub login is needed for these commands. Build once with `cargo build --locked`, then open three terminals:
+
+```sh
+# Terminal 1
+./target/debug/curio serve
+# Terminal 2
+./target/debug/curio client
+# Terminal 3
+./target/debug/curio client
+```
+
+In both clients type `/join demo`. In terminal 2 type `/send hello`; in terminal 3 type `/read` to receive it. Reply with `/send hello back`; use `/read` in terminal 2 twice to read your own message and the reply. Each connection displays a distinct session ID. `/quit` exits a client; Ctrl-C stops the server. Sessions expire after five idle minutes; reconnect if needed.
+
+Default address is `127.0.0.1:7878`. Supply an explicit loopback socket address to both commands to change ports, e.g. `serve 127.0.0.1:8787` and `client 127.0.0.1:8787`. Non-loopback addresses are rejected because authentication and transport security are not implemented. Rooms are visible to local clients who join them; session IDs do not establish identity. No private repositories or files are loaded or shared. Send only non-sensitive text. See [protocol, resource bounds and limitations](docs/ROADMAP.md#local-protocol-and-boundaries).
+
 ## Product direction
 
 1. Discovery: portfolio-wide recommendations, explainable relevance, incremental indexing.
@@ -43,7 +61,7 @@ Unit tests: `cargo test --locked`.
 4. Engineering: license-aware integration proposals, isolated worktrees, sandboxed tests and human-reviewed diffs.
 5. Network: authenticated builders, project rooms, opt-in collaboration and agent-to-agent communication.
 
-See [Vision and architecture](docs/VISION.md) for boundaries and milestones.
+See [Founder note](docs/FOUNDER.md), [Vision and architecture](docs/VISION.md), and the [implemented/proposed roadmap](docs/ROADMAP.md).
 
 ## Current limitations
 

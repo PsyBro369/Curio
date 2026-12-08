@@ -11,6 +11,17 @@ fn f<'a>(v:&'a Value,k:&str)->&'a str{v[k].as_str().unwrap_or("")}
 fn clean(s:&str)->String{s.chars().filter(|c|!c.is_control()).collect()}
 struct Restore;impl Drop for Restore{fn drop(&mut self){let _=disable_raw_mode();let _=execute!(io::stdout(),LeaveAlternateScreen);}}
 fn main()->Result<(),Box<dyn std::error::Error>>{
+ let args: Vec<String> = std::env::args().collect();
+ if matches!(args.get(1).map(String::as_str), Some("serve" | "client")) {
+     if args.len() > 3 { return Err("Usage: curio serve|client [LOOPBACK_IP:PORT]".into()); }
+     let addr = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:7878").parse()?;
+     if args[1] == "serve" {
+         let listener = curio::local::bind(addr)?;
+         println!("Curio local rooms on {} (unauthenticated, ephemeral, loopback only)", listener.local_addr()?);
+         curio::local::serve(listener, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)))?;
+     } else { curio::local::client(addr)?; }
+     return Ok(());
+ }
  let user=gh(&["api","user"])?;let owner=f(&user,"login").to_string();let v=gh(&["repo","list",&owner,"--limit","100","--json","name,visibility,description"])?;let repos=v.as_array().ok_or("Invalid repo response")?.clone();
  if repos.is_empty(){println!("No repositories found.");return Ok(())}
  if std::env::args().any(|a|a=="--check"){let (r,q)=discover(&repos,&owner)?;println!("{} repositories; portfolio -> {:?}: {} matches",repos.len(),q,r.len());return Ok(())}
