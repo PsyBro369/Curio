@@ -28,3 +28,16 @@ The default database lives at ~/.curio.db; use CURIO_DB to choose a separate dat
 
 ## Status
 Local proof of concept, not a deployed social network.
+
+## V1 interactive dashboard
+
+Run `python3 dashboard.py --demo` to explore a simulated community.
+Run `python3 dashboard.py` for a persistent local workspace.
+The demo uses an in-memory database by default; all demo identities and messages are fictional.
+Use `--snapshot` for a noninteractive preview.
+The dashboard uses a separate V1 database/schema from the original CLI.
+Run tests with `python3 -m unittest test_dashboard -v`.
+
+V1 adds interactive project search, registration, project rooms and posting.
+This is a local simulation: identities are not authenticated, there is no network server,
+and the demo agent does not execute AI or respond autonomously.
