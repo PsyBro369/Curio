@@ -47,9 +47,9 @@ See [Vision and architecture](docs/VISION.md) for boundaries and milestones.
 
 ## Current limitations
 
-This is not a deployed social network. Discovery is rule-based, not semantic; it covers up to the first 100 repositories returned by GitHub CLI, with at most two inferred topics per project. Comparison uses metadata and file names, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
+This is not a deployed social network. Discovery is rule-based, not semantic; it covers up to the first 100 repositories returned by GitHub CLI, with at most two inferred topics per project. Comparison uses metadata, file names and bounded lexical evidence, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
 
-Private repository metadata is processed locally; discovery sends only fixed generic topic queries to GitHub. Comparison fetches authorized metadata and tree paths via GitHub; it does not upload them to model providers, execute external code or modify repositories. GitHub CLI authorization is inherited from the user.
+Private repository metadata is processed locally; discovery sends only fixed generic topic queries to GitHub. Comparison fetches authorized metadata, tree paths and bounded revision-pinned text via GitHub; it does not upload them to model providers, execute external code or modify repositories. GitHub CLI authorization is inherited from the user.
 
 ## Discovery bounds and provenance
 
@@ -63,3 +63,12 @@ Search arguments contain only allowlisted generic terms plus `is:public`; names,
 
 ### Revision-pinned source evidence
 Comparison now samples up to eight allowlisted text files per repository, at most 48 KB per file and 180 KB selected per repository. Files are fetched by immutable blob SHA. The report identifies technical keyword indicators with file paths, line numbers and evidence type (documentation, manifest, configuration or source), and reports read errors and coverage. Missing indicators are unknown, not missing functionality. Keyword indicators can be false positives; this is not semantic reasoning, security auditing or proof of runtime behavior. Repository content is treated as untrusted data. No model provider receives source, no raw source excerpts are shown, and no external code is executed. The authorized GitHub account is used to read selected personal repositories.
+
+
+### Evidence interpretation
+
+Comparison separates code-only lexical signals from documentation/configuration context and declared dependencies. Source strings and comments are masked, with identifier boundaries to reduce keyword-list and substring false positives. This is conservative heuristic analysis, not a language parser: imports expressed as strings, aliases, unusual syntax and unselected files may be missed.
+
+Dependency evidence currently covers known package names in Cargo dependency sections (including target/dev/build sections), package.json dependency objects, and requirements.txt declarations. It does not resolve dependencies or confirm use; Cargo aliases/subtables, pyproject.toml, go.mod and transitive dependencies are not analyzed yet. JSON dependencies cite a structured key instead of guessing a line number. Other supported evidence cites lines under the repository revision printed in the report.
+
+Evidence labels distinguish source implementation signals, declared dependencies with unverified usage, and context-only claims. Citations are ordered deterministically: source, dependency, configuration, documentation, then path and line. Shared signals explain possible similarities. External source/dependency signals identify candidate strengths **to investigate**, with cited follow-ups to trace callers/tests or check dependency scope and actual use. These are not quality scores, verified capabilities or evidence that your project lacks a feature. Empty, failed and partial scans leave capabilities unknown. The existing eight-file/48 KB/180 KB selection limits, path exclusions, immutable blob reads and TUI controls remain in place. Tests use local synthetic inputs; no live source comparison is needed to run them.
