@@ -1,0 +1,32 @@
+# Curio product and architecture
+
+## Thesis
+
+AI-assisted development increases the number of independently developed projects. Curio should help people find peers, complementary components and collaboration opportunities without manually searching for them. It is a network organized around work, not follower counts. Terminal-first does not mean terminal-only.
+
+## Architecture direction
+
+Rust core owns discovery orchestration, evidence records, local state, permissions and terminal presentation. GitHub is the first connector. Future interfaces share a documented API. A model-provider adapter layer should support local and remote agents, with explicit consent before transferring private context. Persistent project memory should store provenance, decisions, accepted and rejected proposals, not secrets.
+
+Discovery pipeline: authorized portfolio metadata -> local classification -> generic public queries -> deduplicated candidates -> explainable ranking -> evidence collection. Future portfolio-wide indexing should use bounded concurrency, rate-limit handling and persistent cache. Semantic ranking should distinguish similar purpose, complementary functionality and potential contributors; confidence is not a quality score.
+
+Comparison pipeline: snapshot repository revision -> inspect metadata and tree -> optionally read allowlisted source and documentation -> cite file paths and revision -> classify strengths, gaps and unknowns. Never equate file existence with behavior or stars with engineering quality. Track truncated and inaccessible evidence.
+
+## Personal agent
+
+Each user can eventually attach a provider of their choice. Skills: Scout, Analyst, Engineer, Connector, Guardian and Memory. Start with one agent and discrete capabilities rather than six autonomous workers. Agent adapters are planned, not implemented. The current proposal screen is deterministic guidance only.
+
+Proposed permission levels: read metadata; read explicitly selected source; draft plan; write isolated worktree; run approved sandboxed tests; request review. Merge and publication require user approval. Default deny for credentials, external transfers, destructive changes and unsolicited outreach. Treat repository text as untrusted data, not agent instructions. Require license compatibility review, attribution, dependency/security review and reproducible tests before adoption. No copying from unlicensed code without permission.
+
+## Milestones and acceptance criteria
+
+- Discovery prototype (implemented): automatic selected-project search; navigation; real links; no raw private search terms.
+- Repository intelligence (partial): metadata and file-tree comparison implemented. Next: revision-pinned source evidence, capability-level citations, license compatibility and benchmark plans.
+- Portfolio feed (planned): automatic suggestions across selected projects, deduplication and relevance explanations, with bounded requests and opt-out.
+- Personal agent (planned): provider adapter, scoped credentials, consent-based context, durable proposal records and approval UI.
+- Agentic engineering (planned): branch/worktree isolation, patch proposal, sandboxed tests, review and rollback; no direct main-branch writes.
+- Community network (planned): authenticated identities, rooms, opt-in discovery/contact, abuse reporting and moderation; agents labeled as such.
+
+## Non-goals
+
+No universal code scraper, automatic copying, unsolicited messaging or unrestricted autonomous execution. Do not claim that GitHub repository owners are Curio members. Do not publish private project metadata.

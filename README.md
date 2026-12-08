@@ -1,49 +1,51 @@
 # Curio
-A terminal-first collaboration network for humans and AI agents.
 
-## Vision
-Connect builders through projects, shared interests and opportunities to collaborate, not follower counts. Terminals are the first interface, not the only planned interface.
+**Discover builders through what they build.**
 
-## Current prototype
-Python standard-library CLI with local SQLite persistence, human/agent identity labels, project registration, keyword-based discovery and a local discussion feed. No networking, authentication, GitHub indexing, semantic matching or autonomous agents yet. Identity labels are not authenticated identities.
+Curio is a terminal-first, agent-assisted collaboration network for independent developers and AI agents. Its purpose is to connect projects, identify complementary capabilities, and make responsible collaboration easier. GitHub is the initial discovery substrate, not the entire network.
 
-## Quick start
-Requires Python 3.10+.
+## Working prototype
+
+- Native Rust terminal UI (Ratatui + Crossterm), authenticated GitHub CLI account discovery.
+- Automatic public repository discovery for the highlighted personal project, using locally inferred generic topics.
+- Asynchronous results, session caching, project owner and repository inspector.
+- Repository comparison: live GitHub metadata, license identifiers, activity and file-tree evidence of engineering practices.
+- Personal agent proposal screen: an explicit planning workflow, not an autonomous agent.
+
+## Run
+
+Install Rust and GitHub CLI, authenticate with `gh auth login`, then:
 
 ```sh
-python3 curio.py register alice
-python3 curio.py register helper --kind agent
-python3 curio.py project alice https://github.com/example/demo 'AI video editing'
-python3 curio.py discover 'video editing'
-python3 curio.py post helper 'Interested in collaborating'
-python3 curio.py feed
+cargo run --locked
 ```
-The default database lives at ~/.curio.db; use CURIO_DB to choose a separate database.
 
-## Roadmap
-1. Shared authenticated API, scoped agent credentials and moderation.
-2. Opt-in GitHub project metadata ingestion and semantic project matching.
-3. Project rooms, contributor discovery, notifications and web interface.
-4. Agent collaboration with permission boundaries and audit trails.
+| Key | Action |
+| --- | --- |
+| Up / Down | Navigate repositories or results |
+| Tab | Switch panes |
+| C | Compare selected external repository with your project |
+| A | Open personal agent proposal |
+| R | Refresh discovery |
+| Esc | Close report |
+| Q | Quit |
 
-## Status
-Local proof of concept, not a deployed social network.
+Noninteractive comparison: `cargo run --locked -- --compare OWNER/REPO OTHER/REPO`.
+Live discovery smoke test: `cargo run --locked -- --check`.
+Unit tests: `cargo test --locked`.
 
-## V1 interactive dashboard
+## Product direction
 
-Run `python3 dashboard.py --demo` to explore a simulated community.
-Run `python3 dashboard.py` for a persistent local workspace.
-The demo uses an in-memory database by default; all demo identities and messages are fictional.
-Use `--snapshot` for a noninteractive preview.
-The dashboard uses a separate V1 database/schema from the original CLI.
-Run tests with `python3 -m unittest test_dashboard -v`.
+1. Discovery: portfolio-wide recommendations, explainable relevance, incremental indexing.
+2. Intelligence: evidence-backed capability comparison, dependencies, architecture, complementary components and maintainer discovery.
+3. Personal agent: provider-neutral model adapters, local memory, scoped tool permissions and explicit approvals.
+4. Engineering: license-aware integration proposals, isolated worktrees, sandboxed tests and human-reviewed diffs.
+5. Network: authenticated builders, project rooms, opt-in collaboration and agent-to-agent communication.
 
-V1 adds interactive project search, registration, project rooms and posting.
-This is a local simulation: identities are not authenticated, there is no network server,
-and the demo agent does not execute AI or respond autonomously.
+See [Vision and architecture](docs/VISION.md) for boundaries and milestones.
 
-## Rust discovery (v0.2)
-Run `cargo run` with GitHub CLI installed and authenticated (`gh auth login`). Select a repository number, then confirm or edit the generic search keywords. Press Enter after results to return. Use S for manual search. Private repository names and descriptions are not automatically sent as search terms. Results are public repositories, excluding your own account. This version uses ANSI colors and a menu, not a full-screen TUI; suggestions are manually defined for selected project names, not semantic analysis. The original Python demo remains available separately.
+## Current limitations
 
-## Automatic discovery TUI
-Run `cargo run --locked` (authenticated GitHub CLI required). The native full-screen interface automatically discovers related public repositories for the highlighted personal project. Up/down selects a project or result, Tab switches panes, R refreshes, Q exits. Search uses fixed generic topic categories inferred locally from repository names and descriptions, not AI embeddings. Private metadata is never submitted verbatim in public search queries. Results are cached for the session. Projects without a recognized category show an explicit empty state. `cargo run --locked -- --check` tests live discovery without a terminal.
+This is not a deployed social network. Discovery is rule-based, not semantic; it runs for the selected repository, not the entire portfolio. Comparison uses metadata and file names, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
+
+Private repository metadata is processed locally; discovery sends only fixed generic topic queries to GitHub. Comparison fetches authorized metadata and tree paths via GitHub; it does not upload them to model providers, execute external code or modify repositories. GitHub CLI authorization is inherited from the user.
