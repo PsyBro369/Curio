@@ -1,3 +1,61 @@
+# 2026-12-09 — Ollama review and live validation
+
+Reviewed and preserved the pre-existing uncommitted adapter. `cargo test --locked`
+PASS (33 tests), `cargo build --locked` PASS. Live status on the explicitly selected
+127.0.0.1:11434 service PASS (two installed models). Synthetic fixture generation
+with qwen3:8b FAIL: `provider header incomplete or timed out` at the enforced
+30-second deadline. End-to-end real generation remains unverified; no timeout
+relaxation, model installation, service launch, private-source transfer or retry.
+Fake-provider generation and malicious-response tests PASS. Original eight changed
+files archived and verified outside Git before edits. No reliable Codex quota
+percentage is exposed by available tool telemetry; the 5% cutoff cannot be enforced.
+
+Next: offline-first startup, opt-in private persistent GitHub cache, explicit
+reconnection, persistent agent settings without saved consent, scoped engineering
+approval and isolated worktree operations.
+
+---
+
+# Curio explicit local Ollama checkpoint
+
+Implemented a separate `provider status` / `provider reason` CLI and local Ollama
+adapter in `src/provider.rs`. Status requires local-provider consent; reasoning
+requires evidence-transfer consent and an explicit endpoint/model. Only strict
+saved reference payloads or validated history envelopes are accepted. The
+existing deterministic planner, history schema, discovery and TUI remain separate.
+No dependencies or lockfile changes.
+
+Transport uses std TCP to literal loopback HTTP sockets only, with no DNS, proxy,
+redirect, retry, credentials or service launch. Enforced bounds: 30-second total
+network deadline, 8 KiB headers, 64 KiB request/response bodies, 16 KiB advisory,
+128 model names and 128-byte model identifiers. Requires non-streaming JSON with
+Content-Length; unsupported encodings fail closed. Generation requests bound
+prediction/context through Ollama options; provider compliance is not assumed.
+
+Output is untrusted advisory JSON on stdout only, never executable actions,
+files, history proposals or permission grants. Raw source and arbitrary input
+fields are rejected before transport. Imported evidence still has no verified
+provenance; identifiers can contain sensitive information. Use trusted regular
+files and a trusted local service: no hostile filesystem race or server identity,
+retention, forwarding, cancellation or model correctness guarantee is claimed.
+
+Validation: fake loopback providers cover request contents, model selection,
+consent, endpoint restrictions, response bounds, invalid JSON/framing/status,
+redirect rejection, timeout, unavailable service, and inert malicious output.
+CLI tests run with empty PATH and prove missing consent, invalid source input and
+offline planning do not connect. All fixture files remain inside the repository.
+`cargo test --locked`: PASS (33 tests). `cargo build --locked`: PASS.
+`git diff --check`: PASS. No real model calls, external MCPs, commit/push or changes
+outside the repository. Real Ollama compatibility is NOT RUN.
+
+Pending: authorized real-service compatibility check, TUI provider consent/review,
+richer coverage/context budgeting, provenance and schema work. Keep provider
+output separate from deterministic approved proposal records.
+
+---
+
+Previous milestone record (provider absence statements below are historical):
+
 # Curio bounded live export checkpoint
 
 Implemented: explicit `curio --compare OWNER/REPO OWNER/REPO --export NEW_ABSOLUTE_FILE`.

@@ -41,7 +41,7 @@ pub fn validate(v: &Value) -> Result<()> {
     } Ok(())
 }
 /// Provider-neutral planning-only interface. Implementations receive validated references.
-/// This milestone supplies only LocalPlanner; it has no tools, credentials or transport.
+/// LocalPlanner remains offline; provider transport has a separate explicit consent boundary.
 pub trait PersonalAgent { fn plan(&self, comparison: &Value) -> Result<Value>; }
 pub struct LocalPlanner;
 impl PersonalAgent for LocalPlanner {
@@ -177,6 +177,14 @@ fn comparison_input(value: &Value) -> Result<&Value> {
             _ => Err("unsupported record".into()),
         }
     } else { validate(value)?; Ok(value) }
+}
+/// Load a bounded saved comparison or validated history envelope, never source files.
+pub fn load_comparison(path: &Path) -> Result<Value> {
+    if !fs::symlink_metadata(path).map_err(err)?.is_file() {
+        return Err("saved evidence must be a regular file, not a symlink or device".into());
+    }
+    let v = serde_json::from_slice(&bounded_read(path)?).map_err(err)?;
+    Ok(comparison_input(&v)?.clone())
 }
 pub fn cli(args: &[String]) -> Result<String> {
     if args.first().map(String::as_str) == Some("plan") && args.len() == 2 {

@@ -65,7 +65,7 @@ See [Founder note](docs/FOUNDER.md), [Vision and architecture](docs/VISION.md), 
 
 ## Current limitations
 
-This is not a deployed social network. Discovery is rule-based, not semantic; it covers up to the first 100 repositories returned by GitHub CLI, with at most two inferred topics per project. Comparison uses metadata, file names and bounded lexical evidence, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
+This is not a deployed social network. Discovery is rule-based, not semantic; it covers up to the first 100 repositories returned by GitHub CLI, with at most two inferred topics per project. Comparison uses metadata, file names and bounded lexical evidence, not verified source functionality. An explicitly consented local Ollama advisory adapter is available; automated integration, remote messaging and identity federation are not implemented. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
 
 Private repository metadata is processed locally; discovery sends only fixed generic topic queries to GitHub. Comparison fetches authorized metadata, tree paths and bounded revision-pinned text via GitHub; it does not upload them to model providers, execute external code or modify repositories. GitHub CLI authorization is inherited from the user.
 
@@ -105,7 +105,7 @@ Evidence labels distinguish source implementation signals, declared dependencies
 ./target/debug/curio history --data-dir /absolute/local/data delete RECORD_ID
 ```
 
-The example is synthetic, not verified evidence. Supply your own structured references using that schema. Two repositories are ordered target/candidate, each with a full 40- or 64-hex commit revision. Evidence references use repository index (0/1), relative path, positive line, kind (`source`, `dependency`, `configuration`, `documentation`) and signal (`tests`, `ci`, `packaging`, `documentation`, `license`, `capability`). References are user assertions, not fetched or verified by these commands. Unknown/additional fields, arbitrary report text and raw source fields are rejected. Identifiers are bounded ASCII; source snippets and instructions have no schema field. Do not encode secrets into identifiers. There is currently no automatic export from live comparison or TUI save binding.
+The example is synthetic, not verified evidence. Supply your own structured references using that schema. Two repositories are ordered target/candidate, each with a full 40- or 64-hex commit revision. Evidence references use repository index (0/1), relative path, positive line, kind (`source`, `dependency`, `configuration`, `documentation`) and signal (`tests`, `ci`, `packaging`, `documentation`, `license`, `capability`). References are user assertions, not fetched or verified by these commands. Unknown/additional fields, arbitrary report text and raw source fields are rejected. Identifiers are bounded ASCII; source snippets and instructions have no schema field. Do not encode secrets into identifiers. Live comparison export is explicit; there is no automatic export or TUI save binding.
 
 `PersonalAgent` is a provider-neutral planning contract with a deterministic local implementation, structured evidence indexes and mandatory review steps. Plans embed their comparison so citations and commit metadata survive independent deletion. They are proposals only: no LLM, execution, credentials, permission grants or transfer adapter. Repeated identical input produces identical plans; each explicit save creates a new immutable record ID/timestamp. No update command exists. Local files are not tamper-proof or encrypted.
 
@@ -149,4 +149,54 @@ Approval boundaries: export consent permits only the selected local file;
 history save/delete are separate explicit commands. Plans remain proposal-only,
 with execution and transfer disabled. License review, scoped implementation,
 worktree creation, commands, code copying, merging, and any provider transfer
-require separate approval; no such executor or provider is implemented.
+require separate approval; no executor is implemented. The separate local provider command below requires its own explicit consent.
+
+## Opt-in local Ollama advisory reasoning
+
+Provider commands run before GitHub initialization. Start your own trusted local
+Ollama service and install the desired model separately; Curio never starts a
+service, pulls a model or reads credentials. There is no default provider, saved
+consent, environment configuration, automatic call or retry. The TUI A action and
+`plan INPUT.json` remain deterministic and offline.
+
+```sh
+# Explicit status probe: lists installed model names; sends no evidence.
+./target/debug/curio provider status http://127.0.0.1:11434 --consent-local-provider
+# Select a model from that list. This flag authorizes sending this file's references.
+./target/debug/curio provider reason docs/examples/comparison.json http://127.0.0.1:11434 YOUR_MODEL --consent-send-evidence
+```
+
+`reason` accepts the strict saved comparison JSON or a validated history
+comparison/proposal envelope (as with `plan`). It sends only the embedded
+reference schema plus fixed instructions, never source files, raw report text,
+metadata descriptions, environment variables or credentials. Input must be a
+regular file, at most 65,536 bytes. Invalid input/arguments fail before connecting.
+Model identifiers are explicitly selected and bounded to 128 ASCII characters.
+No status probe is performed implicitly by `reason`.
+
+Only `http://` with a literal loopback IP and nonzero port is accepted, including
+`http://[::1]:11434`. Hostnames (even localhost), remote IPs, URL paths, credentials,
+queries and HTTPS are rejected. The standard-library TCP client uses no DNS,
+proxies or redirects. Each invocation makes one request with a 30-second total
+network deadline. Requests and response bodies are capped at 65,536 bytes;
+headers at 8,192 bytes; model lists at 128 entries; advisory text at 16,384 bytes.
+Non-streaming Content-Length JSON is required; chunked/compressed responses fail
+closed. Generation requests set `num_predict=512`, `num_ctx=4096`, temperature 0
+and `keep_alive=0`. These are provider hints, not guarantees of model behavior or
+coverage; large inputs may exceed the model context. The byte/deadline limits are
+client-enforced. Disconnecting does not guarantee server-side computation stops.
+
+Results are JSON on stdout, marked `untrusted-advisory-only`, with execution
+disabled. Control characters are filtered/escaped. Even code or commands returned
+by a malicious model remain inert strings: Curio never executes them, writes them
+to files, or stores them as approved proposals. Model suggestions and citations
+can be false and require manual review. Failures exit nonzero without falling
+back to another provider or repeating the request.
+
+Loopback constrains Curio's connection, not the server's behavior: use a trusted
+local service and locally hosted model. Curio cannot authenticate that service or
+prevent it from retaining/forwarding data. Names and paths can themselves reveal
+private information; inspect evidence first and never encode secrets in identifiers.
+The schema is not a secret detector or provenance verification mechanism.
+Fake-provider tests pass. A live local status probe passed on 2026-12-09; synthetic
+qwen3:8b generation exceeded the 30-second deadline. Real generation is unverified.

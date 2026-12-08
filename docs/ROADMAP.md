@@ -38,6 +38,19 @@ Loopback is a local trust boundary, not authentication: other local processes/us
 - [x] Explicit CLI live comparison export to strict history schema, full revisions, validated reference mapping and exclusive private local files.
 - [x] Deterministic planning from saved comparison/proposal records, with separate approval boundaries.
 - [ ] TUI save/review integration.
-- [ ] Verified provenance, schema migration, richer decision revisions and provider consent adapters.
+- [ ] Verified provenance, schema migration, richer decision revisions.
 
 Durable comparison/proposal history does not add durable room messages or execution. The existing five-minute room idle deadline and five-second frame/write limits remain unchanged.
+
+## Explicit local provider milestone
+
+- [x] CLI-only Ollama status/model listing and explicit model selection.
+- [x] Per-invocation consent, strict saved-evidence input, loopback literal HTTP only.
+- [x] Bounded standard-library transport with a total deadline; no redirects/retries/proxies.
+- [x] Untrusted advisory output only; offline planner preserved, no execution or persistence.
+- [x] Fake-provider wire, failure, consent and CLI tests; no new dependencies.
+- [ ] Real local Ollama compatibility verification (not run; requires explicit authorization).
+- [ ] TUI provider consent/review integration and richer evidence coverage/context budgeting.
+
+Provider limits and invocation examples are in README. No remote provider,
+credential integration, automatic model call or approved-action conversion exists.
