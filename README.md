@@ -44,3 +44,6 @@ and the demo agent does not execute AI or respond autonomously.
 
 ## Rust discovery (v0.2)
 Run `cargo run` with GitHub CLI installed and authenticated (`gh auth login`). Select a repository number, then confirm or edit the generic search keywords. Press Enter after results to return. Use S for manual search. Private repository names and descriptions are not automatically sent as search terms. Results are public repositories, excluding your own account. This version uses ANSI colors and a menu, not a full-screen TUI; suggestions are manually defined for selected project names, not semantic analysis. The original Python demo remains available separately.
+
+## Automatic discovery TUI
+Run `cargo run --locked` (authenticated GitHub CLI required). The native full-screen interface automatically discovers related public repositories for the highlighted personal project. Up/down selects a project or result, Tab switches panes, R refreshes, Q exits. Search uses fixed generic topic categories inferred locally from repository names and descriptions, not AI embeddings. Private metadata is never submitted verbatim in public search queries. Results are cached for the session. Projects without a recognized category show an explicit empty state. `cargo run --locked -- --check` tests live discovery without a terminal.
