@@ -101,7 +101,7 @@ fn source_lines(body: &str) -> Vec<String> {
   if comment { i += 1; continue; }
   if block { if c == '*' && next == Some('/') { block = false; i += 2; } else { i += 1; } continue; }
   if let Some(q) = quote {
-   if c == '\\' { i += 2; continue; }
+   if c == '\\' { if next == Some('\n') { lines.push(String::new()); } i += 2; continue; }
    if c == q { quote = None; }
    i += 1; continue;
   }
@@ -139,11 +139,14 @@ fn blob(repo:&str,sha:&str)->Result<String,String>{
  String::from_utf8(out.stdout).map_err(|_|"not UTF-8".into())
 }
 pub fn collect(repo:&str,tree:&Value)->Evidence{
+ collect_with(tree, |sha| blob(repo,sha))
+}
+pub(crate) fn collect_with(tree:&Value, mut fetch: impl FnMut(&str)->Result<String,String>)->Evidence{
  let mut e=Evidence{tree_truncated:tree["truncated"].as_bool().unwrap_or(true),..Default::default()};
  let mut candidates=vec![];
  for v in tree["tree"].as_array().into_iter().flatten(){if v["type"]!="blob"{continue}let Some(p)=v["path"].as_str() else{continue};let Some((rank,kind))=allowed(p) else{continue};let Some(size)=v["size"].as_u64() else{continue};let Some(sha)=v["sha"].as_str() else{continue};if size>MAX_BYTES||!valid_sha(sha){e.skipped+=1;continue}candidates.push((rank,p,kind,size,sha));}
  candidates.sort_by_key(|(r,p,_,_,_)|(*r,p.matches('/').count(),*p));let mut bytes=0;
- for (_,p,k,size,sha) in candidates{if e.selected>=MAX_FILES||bytes+size>MAX_TOTAL{e.skipped+=1;continue}e.selected+=1;bytes+=size;match blob(repo,sha){Ok(body)=>{e.scanned+=1;scan(p,k,&body,&mut e)},Err(_)=>e.errors+=1}}
+ for (_,p,k,size,sha) in candidates{if e.selected>=MAX_FILES||bytes+size>MAX_TOTAL{e.skipped+=1;continue}e.selected+=1;bytes+=size;match fetch(sha){Ok(body) if body.len() <= MAX_BYTES as usize && body.len() as u64 == size => {e.scanned+=1;scan(p,k,&body,&mut e)},_=>e.errors+=1}}
  e
 }
 fn cite(h:&Hit)->String{

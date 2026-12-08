@@ -112,3 +112,41 @@ The example is synthetic, not verified evidence. Supply your own structured refe
 Storage is `curio-history-v1/records.json`: Linux/Unix permissions 0700 for the store and 0600 for records; the current owner check uses Linux `/proc/self`. Symlink paths, git paths and unsafe records files are rejected. Up to 100 records, 65,536 total serialized bytes, 65,536 input bytes, and 128 evidence references per comparison; full stores fail without eviction. Writes use an exclusive lock, exclusive temporary creation, file sync, atomic rename and directory sync. Cooperating processes serialize operations. Use a trusted local filesystem and ancestors; hostile same-user filesystem races, mounts, network filesystems and concurrent external edits are outside this milestone's guarantees. Delete rewrites the store; it is not secure erasure of backups or disk blocks.
 
 After interruption, inspect `lock` and `records.pending` inside the store. Only after confirming no Curio process is using it, manually remove stale artifacts; Curio does not automatically recover or retry uncertain writes. If a sync error occurs after rename, inspect `list`/`show` before retrying a save. See [checkpoint](docs/CHECKPOINT.md).
+
+### Explicit live comparison export
+
+`curio --compare OWNER/REPO OWNER/REPO --export /absolute/private-directory/new-comparison.json`
+fetches the current commit for each repository and samples blobs from those
+revision-pinned trees using the existing GitHub CLI reader. Only this explicit
+flag writes a comparison export; normal comparison and TUI browsing never save.
+The destination directory must already exist, be user-owned and private (0700),
+and be outside Git worktrees. Files are created exclusively with mode 0600;
+existing files, including symlinks, are never overwritten. Choose another filename
+to save again. A failed write can leave a partial file requiring manual review.
+
+The output is the strict history v1 comparison payload, accepted by:
+`curio history --data-dir ABS_DIR save comparison INPUT.json` and
+`curio history --data-dir ABS_DIR save proposal INPUT.json`.
+These remain separate explicit save actions. `curio plan INPUT.json` also accepts
+a complete record obtained from history `show ID`, including proposal records,
+and regenerates the same deterministic plan from its embedded evidence.
+
+Missing or non-full revisions fail export. References originate only from
+successfully fetched, size-checked blobs in the pinned tree and must pass the
+schema's path, line, kind, signal and count limits. JSON dependency keys with
+unknown line numbers are omitted with an explicit count; no fabricated lines.
+Capabilities map to the existing coarse v1 signals. Partial sampling, errors,
+and absent signals do not establish absence of functionality; v1 does not store
+coverage statistics. Imported JSON remains a user assertion, and the schema
+does not provide cryptographic provenance or validate imported paths remotely.
+
+Source bodies are processed in memory locally and are not written to export,
+history, or planner output. Repository names and paths can themselves be private:
+keep these files local. GitHub requests retrieve metadata/trees/blobs from their
+origin; export adds no model, MCP, upload, or external analysis calls.
+
+Approval boundaries: export consent permits only the selected local file;
+history save/delete are separate explicit commands. Plans remain proposal-only,
+with execution and transfer disabled. License review, scoped implementation,
+worktree creation, commands, code copying, merging, and any provider transfer
+require separate approval; no such executor or provider is implemented.

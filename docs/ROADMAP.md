@@ -35,7 +35,9 @@ Loopback is a local trust boundary, not authentication: other local processes/us
 - [x] Bounded atomic local storage with restrictive Unix permissions and explicit deletion.
 - [x] Provider-neutral planning-only contract and deterministic evidence-linked proposal records.
 - [x] Offline contract, storage, bounds, permissions and CLI routing tests.
-- [ ] Export live comparison evidence to the history schema; TUI save/review integration.
+- [x] Explicit CLI live comparison export to strict history schema, full revisions, validated reference mapping and exclusive private local files.
+- [x] Deterministic planning from saved comparison/proposal records, with separate approval boundaries.
+- [ ] TUI save/review integration.
 - [ ] Verified provenance, schema migration, richer decision revisions and provider consent adapters.
 
 Durable comparison/proposal history does not add durable room messages or execution. The existing five-minute room idle deadline and five-second frame/write limits remain unchanged.

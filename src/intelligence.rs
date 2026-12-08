@@ -30,6 +30,9 @@ fn license(m:&Value)->String{let s=text(&m["license"],"spdx_id");if s=="NOASSERT
 fn state(s:&Snapshot,k:&str)->&'static str{if s.features.contains(k){"Detected"}else if s.complete{"Not detected"}else{"Unknown"}}
 pub fn report(a:&str,b:&str)->Result<String,String>{
  let a=snapshot(a)?;let b=snapshot(b)?;
+ Ok(render_report(&a,&b))
+}
+fn render_report(a:&Snapshot,b:&Snapshot)->String{
  let mut out=format!("REPOSITORY COMPARISON\n{}  vs  {}\n\n",text(&a.meta,"full_name"),text(&b.meta,"full_name"));
  for (label,s) in [("YOUR PROJECT",&a),("DISCOVERED PROJECT",&b)]{
  out.push_str(&format!("{label}\n{}\nLanguage: {} | Stars: {} | Forks: {}\nLicense: {}\nUpdated: {} | Archived: {}\n{}\n\n",text(&s.meta,"description"),text(&s.meta,"language"),s.meta["stargazers_count"],s.meta["forks_count"],license(&s.meta),text(&s.meta,"pushed_at"),s.meta["archived"],text(&s.meta,"html_url")));
@@ -42,7 +45,96 @@ pub fn report(a:&str,b:&str)->Result<String,String>{
  for k in b.features.difference(&a.features){out.push_str(&format!("- External {k}: inspect implementation before adopting.\n"));}
  out.push_str(&crate::evidence::comparison(&a.evidence,&b.evidence));
  out.push_str("\nGUARDRAILS\nFile names are evidence signals, not verified functionality or quality. License identifiers are not compatibility decisions. No external code executed, copied or merged.\n");
- Ok(out)
+ out
 }
 pub fn agent_plan(a:&str,b:&str)->String{format!("PERSONAL AGENT / PROPOSAL ONLY\n\nTarget: {a}\nCandidate: {b}\n\n1. Inspect comparison evidence and user goal.\n2. Verify source license and dependency compatibility.\n3. Review specific implementation and alternatives.\n4. Propose scoped changes and tests.\n5. Request explicit approval before writing to an isolated branch.\n6. Validate and present diff before merge.\n\nProvider: not connected. No model invoked, no source sent, no changes made.")}
 #[cfg(test)]mod tests{use super::*;#[test]fn identifiers(){assert!(valid_repo("abc/repo-1"));assert!(!valid_repo("a/../b"));assert!(!valid_repo("a/x?secret"));}#[test]fn signals(){let t=serde_json::json!({"tree":[{"path":"tests/demo.py"},{"path":".github/workflows/test.yml"},{"path":"Cargo.toml"}]});let f=features(&t);assert!(f.contains("Tests"));assert!(f.contains("CI"));assert!(!f.contains("License file"));}#[test]fn unknown(){let s=Snapshot{meta:Value::Null,features:BTreeSet::new(),complete:false,tree_error:None,revision:String::new(),evidence:Default::default()};assert_eq!(state(&s,"Tests"),"Unknown");}#[test]fn agent(){assert!(agent_plan("a/b","c/d").contains("Provider: not connected"));}}
+
+/// Export only references produced by the bounded revision-pinned collector.
+fn structured(a: &str, b: &str, left: &Snapshot, right: &Snapshot) -> Result<(Value, usize), String> {
+ let mut references = Vec::new();
+ let mut omitted = 0;
+ for (index, snapshot) in [left, right].iter().enumerate() {
+  for (capability, hits) in &snapshot.evidence.hits {
+   for hit in hits {
+    // JSON dependency keys do not have trustworthy line locations in v1.
+    if hit.line == 0 { omitted += 1; continue; }
+    let kind = match hit.kind {
+     "dependency declaration" => "dependency",
+     "source" => "source",
+     "configuration" => "configuration",
+     "documentation" => "documentation",
+     _ => return Err("unsupported evidence kind".into()),
+    };
+    let signal = match capability.as_str() {
+     "Testing" => "tests", "CI automation" => "ci", _ => "capability",
+    };
+    let reference = serde_json::json!({"repository_index":index,"path":hit.path,"line":hit.line,"kind":kind,"signal":signal});
+    if !references.contains(&reference) { references.push(reference); }
+   }
+  }
+ }
+ let value = serde_json::json!({"schema":1,"repositories":[
+  {"repository":a,"revision":left.revision},{"repository":b,"revision":right.revision}
+ ],"evidence":references});
+ curio::history::validate(&value)?;
+ Ok((value, omitted))
+}
+pub fn export(a: &str, b: &str, path: &std::path::Path) -> Result<String,String> {
+ let left = snapshot(a)?;
+ let right = snapshot(b)?;
+ let (value, omitted) = structured(a,b,&left,&right)?;
+ curio::history::export_new(path, &value)?;
+ Ok(format!("Saved reference-only comparison; {omitted} unlocated dependency references omitted. Bounded lexical evidence is not proof of functionality."))
+}
+
+#[cfg(test)]
+mod export_tests {
+ use super::*;
+ fn sample(revision: &str) -> Snapshot {
+  let mut evidence = crate::evidence::Evidence::default();
+  evidence.hits.insert("Testing".into(), vec![crate::evidence::Hit {
+   path:"src/lib.rs".into(),line:2,term:"PRIVATE RAW TEXT".into(),kind:"source"
+  }]);
+  Snapshot { meta:serde_json::json!({"description":"PRIVATE DESCRIPTION"}),features:BTreeSet::new(),complete:true,tree_error:None,revision:revision.into(),evidence }
+ }
+ #[test]
+ fn collected_blob_references_are_pinned_and_source_free() {
+  let body="use ratatui::Terminal;\n// PRIVATE SOURCE SENTINEL\n";
+  let tree=serde_json::json!({"truncated":false,"tree":[
+   {"type":"blob","path":"src/main.rs","sha":"c".repeat(40),"size":body.len()}
+  ]});
+  let mut left=sample(&"a".repeat(40));
+  left.evidence=crate::evidence::collect_with(&tree, |sha| {
+   assert_eq!(sha,"c".repeat(40)); Ok(body.into())
+  });
+  assert_eq!(left.evidence.scanned,1);
+  let right=sample(&"b".repeat(40));
+  let (value,_)=structured("me/private","peer/repo",&left,&right).unwrap();
+  assert_eq!(value["repositories"][0]["revision"],"a".repeat(40));
+  assert_eq!(value["evidence"][0]["path"],"src/main.rs");
+  assert_eq!(value["evidence"][0]["line"],1);
+  assert!(!value.to_string().contains("SENTINEL"));
+  assert!(!value.to_string().contains("ratatui"));
+  let mismatch=crate::evidence::collect_with(&tree, |_| Ok("wrong size".into()));
+  assert!(mismatch.hits.is_empty()); assert_eq!(mismatch.errors,1);
+ }
+ #[test]
+ fn strict_live_mapping_and_missing_revisions() {
+  let left=sample(&"a".repeat(40)); let mut right=sample(&"b".repeat(40));
+  let (v,n)=structured("me/private","peer/repo",&left,&right).unwrap();
+  assert_eq!(n,0); assert_eq!(v["evidence"][0]["signal"],"tests");
+  assert!(!v.to_string().contains("PRIVATE"));
+  assert_eq!(structured("me/private","peer/repo",&left,&right).unwrap().0,v);
+  for revision in ["", "Unknown", "main", "abc"] {
+   right.revision=revision.into();
+   assert!(structured("me/private","peer/repo",&left,&right).is_err());
+  }
+  right.revision="b".repeat(40);
+  right.evidence.hits.get_mut("Testing").unwrap()[0].line=0;
+  assert_eq!(structured("me/private","peer/repo",&left,&right).unwrap().1,1);
+  right.evidence.hits.get_mut("Testing").unwrap()[0].line=2;
+  right.evidence.hits.get_mut("Testing").unwrap()[0].path="../secret".into();
+  assert!(structured("me/private","peer/repo",&left,&right).is_err());
+ }
+}

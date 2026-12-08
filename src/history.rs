@@ -137,10 +137,51 @@ impl Store {
         self.transaction(|r| { let i = r.iter().position(|v| v["id"] == id).ok_or("record not found")?; if delete { Ok(r.remove(i)) } else { Ok(r[i].clone()) } })
     }
 }
+/// New exports require an explicitly selected private local directory outside git.
+pub fn check_export_path(path: &Path) -> Result<()> {
+    let parent = path.parent().ok_or("missing export directory")?;
+    safe_path(parent)?;
+    if !parent.is_dir() || path.file_name().is_none() { return Err("existing export directory required".into()); }
+    if fs::symlink_metadata(path).is_ok() { return Err("export exists; choose a new filename (no overwrites)".into()); }
+    #[cfg(unix)] {
+        let m = fs::metadata(parent).map_err(err)?;
+        if m.uid() != fs::metadata("/proc/self").map_err(err)?.uid() || m.mode() & 0o077 != 0 {
+            return Err("export directory must be user-owned with private permissions".into());
+        }
+    }
+    #[cfg(not(unix))] return Err("export requires Unix permissions".into());
+    Ok(())
+}
+fn write_new(path: &Path, value: &Value) -> Result<()> {
+    validate(value)?;
+    let bytes = serde_json::to_vec_pretty(value).map_err(err)?;
+    if bytes.len() > MAX_BYTES { return Err("export exceeds 65536 bytes".into()); }
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)] options.mode(0o600);
+    let mut file = options.open(path).map_err(err)?;
+    // A failed write may leave an incomplete file: never retry or overwrite it.
+    file.write_all(&bytes).map_err(err)?;
+    file.sync_all().map_err(err)
+}
+pub fn export_new(path: &Path, value: &Value) -> Result<()> {
+    check_export_path(path)?;
+    write_new(path, value)
+}
+fn comparison_input(value: &Value) -> Result<&Value> {
+    if value.get("payload").is_some() {
+        validate_record(value)?;
+        match value["kind"].as_str() {
+            Some("comparison") => Ok(&value["payload"]),
+            Some("proposal") => Ok(&value["payload"]["comparison"]),
+            _ => Err("unsupported record".into()),
+        }
+    } else { validate(value)?; Ok(value) }
+}
 pub fn cli(args: &[String]) -> Result<String> {
     if args.first().map(String::as_str) == Some("plan") && args.len() == 2 {
         let v: Value = serde_json::from_slice(&bounded_read(Path::new(&args[1]))?).map_err(err)?;
-        return serde_json::to_string_pretty(&LocalPlanner.plan(&v)?).map_err(err);
+        return serde_json::to_string_pretty(&LocalPlanner.plan(comparison_input(&v)?)?).map_err(err);
     }
     if args.len() < 4 || args[0] != "history" || args[1] != "--data-dir" { return Err("Usage: history --data-dir ABS_DIR save comparison|proposal INPUT.json | list | show ID | delete ID; or plan INPUT.json".into()); }
     // Validate arguments before creating the store.
@@ -156,6 +197,21 @@ pub fn cli(args: &[String]) -> Result<String> {
 mod tests {
     use super::*;
     fn fixture() -> Value { json!({"schema":1,"repositories":[{"repository":"me/project","revision":"a".repeat(40)},{"repository":"peer/project","revision":"b".repeat(40)}],"evidence":[{"repository_index":1,"path":"src/lib.rs","line":12,"kind":"source","signal":"capability"}]}) }
+    #[test]
+    fn exclusive_export_and_saved_evidence_planning() {
+        let path = std::env::current_dir().unwrap().join("target").join(format!("export-test-{}.json",std::process::id()));
+        write_new(&path,&fixture()).unwrap();
+        let before=fs::read(&path).unwrap();
+        assert!(write_new(&path,&fixture()).is_err());
+        assert_eq!(fs::read(&path).unwrap(),before);
+        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777,0o600);
+        fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink("missing", &path).unwrap();
+        assert!(write_new(&path,&fixture()).is_err());
+        fs::remove_file(&path).unwrap();
+        let record=json!({"id":"123","schema":1,"created_unix_ns":"123","kind":"comparison","payload":fixture()});
+        assert_eq!(LocalPlanner.plan(comparison_input(&record).unwrap()).unwrap(),LocalPlanner.plan(&fixture()).unwrap());
+    }
     #[test]
     fn contract_and_determinism() {
         let v = fixture();

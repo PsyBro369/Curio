@@ -26,10 +26,20 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
      } else { curio::local::client(addr)?; }
      return Ok(());
  }
+ // Explicit comparison dispatch avoids unrelated account/discovery requests.
+ if args.get(1).map(String::as_str) == Some("--compare") {
+     if args.len() != 4 && !(args.len() == 6 && args[4] == "--export") {
+         return Err("Usage: curio --compare OWNER/REPO OWNER/REPO [--export NEW_ABSOLUTE_FILE]".into());
+     }
+     if args.len() == 6 {
+         curio::history::check_export_path(std::path::Path::new(&args[5]))?;
+         println!("{}", intelligence::export(&args[2], &args[3], std::path::Path::new(&args[5]))?);
+     } else { println!("{}", intelligence::report(&args[2], &args[3])?); }
+     return Ok(());
+ }
  let user=gh(&["api","user"])?;let owner=f(&user,"login").to_string();let v=gh(&["repo","list",&owner,"--limit","100","--json","name,visibility,description"])?;let repos=v.as_array().ok_or("Invalid repo response")?.clone();
  if repos.is_empty(){println!("No repositories found.");return Ok(())}
  if std::env::args().any(|a|a=="--check"){let (r,q)=discover(&repos,&owner)?;println!("{} repositories; portfolio -> {:?}: {} matches",repos.len(),q,r.len());return Ok(())}
- if let Some(pos)=std::env::args().position(|a|a=="--compare"){let args:Vec<String>=std::env::args().collect();let a=args.get(pos+1).ok_or("Provide own repository")?;let b=args.get(pos+2).ok_or("Provide external repository")?;println!("{}",intelligence::report(a,b)?);return Ok(())}
  enable_raw_mode()?;let _restore=Restore;execute!(io::stdout(),EnterAlternateScreen)?;let mut terminal=Terminal::new(CrosstermBackend::new(io::stdout()))?;
  let (tx,rx)=mpsc::channel();let mut idx=0usize;let mut ri=0usize;let mut focus=false;let mut rows:Vec<Value>=vec![];let mut status:String;let mut cache=std::collections::HashMap::new();let mut inflight=std::collections::HashSet::new();
  let portfolio_key=repos.len();let mut portfolio=true;
