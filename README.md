@@ -7,7 +7,7 @@ Curio is a terminal-first, agent-assisted collaboration network for independent 
 ## Working prototype
 
 - Native Rust terminal UI (Ratatui + Crossterm), authenticated GitHub CLI account discovery.
-- Automatic public repository discovery for the highlighted personal project, using locally inferred generic topics.
+- Automatic portfolio-wide public repository discovery, using locally inferred generic topics, deduplicated results and local source-project provenance.
 - Asynchronous results, session caching, project owner and repository inspector.
 - Repository comparison: live GitHub metadata, license identifiers, activity and file-tree evidence of engineering practices.
 - Personal agent proposal screen: an explicit planning workflow, not an autonomous agent.
@@ -24,6 +24,7 @@ cargo run --locked
 | --- | --- |
 | Up / Down | Navigate repositories or results |
 | Tab | Switch panes |
+| P | Toggle portfolio (default) / highlighted-project discovery |
 | C | Compare selected external repository with your project |
 | A | Open personal agent proposal |
 | R | Refresh discovery |
@@ -31,7 +32,7 @@ cargo run --locked
 | Q | Quit |
 
 Noninteractive comparison: `cargo run --locked -- --compare OWNER/REPO OTHER/REPO`.
-Live discovery smoke test: `cargo run --locked -- --check`.
+Live portfolio discovery smoke test: `cargo run --locked -- --check`.
 Unit tests: `cargo test --locked`.
 
 ## Product direction
@@ -46,6 +47,19 @@ See [Vision and architecture](docs/VISION.md) for boundaries and milestones.
 
 ## Current limitations
 
-This is not a deployed social network. Discovery is rule-based, not semantic; it runs for the selected repository, not the entire portfolio. Comparison uses metadata and file names, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
+This is not a deployed social network. Discovery is rule-based, not semantic; it covers up to the first 100 repositories returned by GitHub CLI, with at most two inferred topics per project. Comparison uses metadata and file names, not verified source functionality. No agent provider, automated integration, remote messaging or identity federation exists yet. The Python local discussion prototype remains in the repository as an earlier experiment. No license has yet been selected for this repository.
 
 Private repository metadata is processed locally; discovery sends only fixed generic topic queries to GitHub. Comparison fetches authorized metadata and tree paths via GitHub; it does not upload them to model providers, execute external code or modify repositories. GitHub CLI authorization is inherited from the user.
+
+## Discovery bounds and provenance
+
+Portfolio mode starts automatically. P switches to highlighted-project mode; both views are cached for the session. R refreshes the current view when discovery is idle (it is ignored during an active search). Navigation and toggling never start concurrent discovery workers; the latest view is loaded after an active search finishes.
+
+Each pass searches each unique fixed generic topic once: at most 12 sequential search commands for the portfolio, or two for one project, with 12 results per query (at most 144 candidates before deduplication). There is no pagination or automatic retry. An error stops the pass and is shown in the TUI; R can retry. GitHub CLI controls network timeouts. Caches are in memory only and separate by view.
+
+Results deduplicate repository identifiers case-insensitively, exclude the signed-in owner's repositories, and show all source projects whose queries returned the candidate. Provenance indicates a shared inferred topic, not verified compatibility. Source names remain local. C comparison and A agent proposal use the highlighted project if it appears in the candidate's sources, otherwise its first source. The comparison report and proposal identify the target explicitly.
+
+Search arguments contain only allowlisted generic terms plus `is:public`; names, descriptions, paths and credentials are never interpolated into searches. Unknown topics generate no request. No external model is called. Tests use injected search responses and require no GitHub access.
+
+### Revision-pinned source evidence
+Comparison now samples up to eight allowlisted text files per repository, at most 48 KB per file and 180 KB selected per repository. Files are fetched by immutable blob SHA. The report identifies technical keyword indicators with file paths, line numbers and evidence type (documentation, manifest, configuration or source), and reports read errors and coverage. Missing indicators are unknown, not missing functionality. Keyword indicators can be false positives; this is not semantic reasoning, security auditing or proof of runtime behavior. Repository content is treated as untrusted data. No model provider receives source, no raw source excerpts are shown, and no external code is executed. The authorized GitHub account is used to read selected personal repositories.
