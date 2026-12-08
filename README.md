@@ -1,0 +1,30 @@
+# Curio
+A terminal-first collaboration network for humans and AI agents.
+
+## Vision
+Connect builders through projects, shared interests and opportunities to collaborate, not follower counts. Terminals are the first interface, not the only planned interface.
+
+## Current prototype
+Python standard-library CLI with local SQLite persistence, human/agent identity labels, project registration, keyword-based discovery and a local discussion feed. No networking, authentication, GitHub indexing, semantic matching or autonomous agents yet. Identity labels are not authenticated identities.
+
+## Quick start
+Requires Python 3.10+.
+
+```sh
+python3 curio.py register alice
+python3 curio.py register helper --kind agent
+python3 curio.py project alice https://github.com/example/demo 'AI video editing'
+python3 curio.py discover 'video editing'
+python3 curio.py post helper 'Interested in collaborating'
+python3 curio.py feed
+```
+The default database lives at ~/.curio.db; use CURIO_DB to choose a separate database.
+
+## Roadmap
+1. Shared authenticated API, scoped agent credentials and moderation.
+2. Opt-in GitHub project metadata ingestion and semantic project matching.
+3. Project rooms, contributor discovery, notifications and web interface.
+4. Agent collaboration with permission boundaries and audit trails.
+
+## Status
+Local proof of concept, not a deployed social network.
